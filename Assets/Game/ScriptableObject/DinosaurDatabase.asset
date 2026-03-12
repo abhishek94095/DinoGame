@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e73b79752ef1d0408d5dbaf43fd18b9, type: 3}
+  m_Name: DinosaurDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::DinosaurDatabase
+  dinosaurs:
+  - Name: Rexor
+    Health: 120
+    AttackPower: 95
+    Speed: 40
+    Icon: {fileID: 531842565, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Tri-Basher
+    Health: 150
+    AttackPower: 70
+    Speed: 35
+    Icon: {fileID: 1954358981, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Swift-Claw
+    Health: 70
+    AttackPower: 65
+    Speed: 95
+    Icon: {fileID: -1531243125, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Spike-Plate
+    Health: 140
+    AttackPower: 60
+    Speed: 30
+    Icon: {fileID: -1865795982, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Sky-Stalker
+    Health: 60
+    AttackPower: 75
+    Speed: 100
+    Icon: {fileID: 1347306697, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Fin-Fury
+    Health: 110
+    AttackPower: 90
+    Speed: 55
+    Icon: {fileID: -1878974077, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Titan-Neck
+    Health: 200
+    AttackPower: 40
+    Speed: 20
+    Icon: {fileID: 314028376, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Ankylo-Tank
+    Health: 180
+    AttackPower: 55
+    Speed: 25
+    Icon: {fileID: -323599043, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Frill-Fragg
+    Health: 80
+    AttackPower: 85
+    Speed: 70
+    Icon: {fileID: -330115649, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Crest-Walker
+    Health: 100
+    AttackPower: 50
+    Speed: 75
+    Icon: {fileID: -241264706, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Horn-Mauler
+    Health: 110
+    AttackPower: 85
+    Speed: 60
+    Icon: {fileID: -1745778158, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
+  - Name: Lurk-Beast
+    Health: 90
+    AttackPower: 60
+    Speed: 80
+    Icon: {fileID: -739516447, guid: 7f96a2a1e8bf9f448baa5e9e16829c48, type: 3}
