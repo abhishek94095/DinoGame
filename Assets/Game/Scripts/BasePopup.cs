@@ -8,7 +8,6 @@ public class BasePopup : MonoBehaviour
     protected virtual void Awake()
     {
         canvasGroup.alpha = 0;
-        transform.localScale = Vector3.zero;
     }
 
     public virtual void Show()

@@ -1,29 +1,42 @@
+using System;
+using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class CoinFlipPopup : BasePopup
 {
-    private System.Action<bool> resultCallback;
+    private Action<bool> resultCallback;
+    [SerializeField] private Animator coinAnimator;
+    [SerializeField] private Image coinImage;
+    [SerializeField] private float flipDuration = 1.2f;
+    [SerializeField] private Sprite headsSprite;
+    [SerializeField] private Sprite tailsSprite;
+    [SerializeField] private Button headsButton;
+    [SerializeField] private Button tailsButton;
 
-    public void Setup(System.Action<bool> callback)
+    public void Setup(Action<bool> callback)
     {
         resultCallback = callback;
     }
 
-    public void ChooseHeads()
+    public void ChooseSide(bool isHeads)
     {
-        ResolveFlip(true);
+        StartCoroutine(ResolveFlip(isHeads));
     }
 
-    public void ChooseTails()
+    private IEnumerator ResolveFlip(bool playerChoice)
     {
-        ResolveFlip(false);
-    }
-
-    private void ResolveFlip(bool playerChoice)
-    {
-        bool coinResult = Random.value > 0.5f;
+        bool coinResult = UnityEngine.Random.value > 0.5f;
+        coinImage.sprite = coinResult ? headsSprite : tailsSprite;
         bool playerWon = coinResult == playerChoice;
+        coinAnimator.Play("CoinFlip");
+        headsButton.interactable = false;
+        tailsButton.interactable = false;
 
+        yield return new WaitForSeconds(flipDuration);
+
+        headsButton.interactable = true;
+        tailsButton.interactable = true;
         resultCallback?.Invoke(playerWon);
         HideWithAnimation();
     }

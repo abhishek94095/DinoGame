@@ -1,60 +1,76 @@
 using System;
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
-public class Dinosaur : MonoBehaviour
+public class Dinosaur : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private TextMeshPro healthText;
+    [SerializeField] private GameObject selectionIndicator;
+
     private DinosaurData dinosaurData;
     private int currentHealth;
+    private Action<Dinosaur> clickCallback;
 
     public Team OwnerTeam { get; private set; }
 
-    public int Speed
-    {
-        get { return dinosaurData.Speed; }
-    }
-
-    public int AttackPower
-    {
-        get { return dinosaurData.AttackPower; }
-    }
-
-    public bool IsAlive
-    {
-        get { return currentHealth > 0; }
-    }
-
-    public void Initialize(DinosaurData data, Team ownerTeam)
+    public int AttackPower => dinosaurData.AttackPower;
+    public int Speed => dinosaurData.Speed;
+    public bool IsAlive => currentHealth > 0;
+    public string Name => dinosaurData.Name;
+    public int Health => currentHealth;
+    public Sprite Icon => dinosaurData.Icon;
+    public void Initialize(DinosaurData data, Team team)
     {
         dinosaurData = data;
+        OwnerTeam = team;
         currentHealth = data.Health;
-        OwnerTeam = ownerTeam;
-
         spriteRenderer.sprite = data.Icon;
+        UpdateHealthUI();
+    }
+
+    public void SetClickable(Action<Dinosaur> callback)
+    {
+        clickCallback = callback;
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+
+        if (!IsAlive)
+            return;
+
+        clickCallback?.Invoke(this);
     }
 
     public void TakeDamage(int damage)
     {
         currentHealth -= damage;
 
-        if (currentHealth < 0)
+        if (currentHealth <= 0)
         {
             currentHealth = 0;
+            Die();
+        }
+        UpdateHealthUI();
+    }
+
+    private void Die()
+    {
+        spriteRenderer.color = Color.gray;
+    }
+
+    public void SetSelected(bool value)
+    {
+        if (selectionIndicator != null)
+        {
+            selectionIndicator.SetActive(value);
         }
     }
 
-    public string GetName()
+    private void UpdateHealthUI()
     {
-        return dinosaurData.Name;
-    }
-
-    public int GetHealth()
-    {
-        return currentHealth;
-    }
-
-    public Sprite GetIcon()
-    {
-        return dinosaurData.Icon;
+        healthText.text = currentHealth.ToString();
     }
 }

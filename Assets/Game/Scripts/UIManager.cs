@@ -7,7 +7,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private Transform popupRoot;
 
     [SerializeField] private BasePopup[] popupPrefabs;
-
+    [SerializeField] private MainMenuPopup mainMenuPopup;
     private Dictionary<Type, BasePopup> popupPrefabLookup;
     private Dictionary<Type, BasePopup> popupInstanceLookup;
 
@@ -43,5 +43,10 @@ public class UIManager : Singleton<UIManager>
         popupInstanceLookup.Add(popupType, popupInstance);
 
         return popupInstance as T;
+    }
+
+    public MainMenuPopup GetMainMenu()
+    {
+        return mainMenuPopup;
     }
 }

@@ -3,21 +3,24 @@ using System.Linq;
 
 public class TurnManager
 {
-    private Queue<Dinosaur> turnQueue = new();
+    private Queue<Dinosaur> turnQueue = new Queue<Dinosaur>();
 
-    public void Initialize(List<Dinosaur> dinos)
+    public void Initialize(List<Dinosaur> allDinosaurs)
     {
-        var ordered = dinos.OrderByDescending(d => d.Speed);
+        turnQueue.Clear();
+        var ordered = allDinosaurs.OrderByDescending(d => d.Speed);
 
         foreach (var dino in ordered)
+        {
             turnQueue.Enqueue(dino);
+        }
     }
 
     public Dinosaur GetNextTurn()
     {
         while (turnQueue.Count > 0)
         {
-            var dino = turnQueue.Dequeue();
+            Dinosaur dino = turnQueue.Dequeue();
 
             if (dino.IsAlive)
             {

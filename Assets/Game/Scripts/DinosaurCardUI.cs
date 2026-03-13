@@ -12,22 +12,42 @@ public class DinosaurCardUI : MonoBehaviour
     [SerializeField] private Button button;
 
     private Dinosaur boundDinosaur;
-    private Action<Dinosaur> clickCallback;
+    private DinosaurData boundData;
+
+    private Action<Dinosaur> dinosaurCallback;
+    private Action<DinosaurData> dataCallback;
+
+    public void Bind(DinosaurData data, Action<DinosaurData> callback)
+    {
+        boundData = data;
+        dataCallback = callback;
+        iconImage.sprite = data.Icon;
+        nameText.text = data.Name;
+        attackText.text = data.AttackPower.ToString();
+        healthText.text = data.Health.ToString();
+        button.onClick.RemoveAllListeners();
+        button.onClick.AddListener(OnDataClicked);
+    }
 
     public void Bind(Dinosaur dinosaur, Action<Dinosaur> callback)
     {
         boundDinosaur = dinosaur;
-        clickCallback = callback;
-        iconImage.sprite = dinosaur.GetIcon();
-        nameText.text = dinosaur.GetName();
-        attackText.text = "ATK: " + dinosaur.AttackPower;
-        healthText.text = "HP: " + dinosaur.GetHealth();
+        dinosaurCallback = callback;
+        iconImage.sprite = dinosaur.Icon;
+        nameText.text = dinosaur.Name;
+        attackText.text = dinosaur.AttackPower.ToString();
+        healthText.text = dinosaur.Health.ToString();
         button.onClick.RemoveAllListeners();
-        button.onClick.AddListener(OnClicked);
+        button.onClick.AddListener(OnDinosaurClicked);
     }
 
-    private void OnClicked()
+    private void OnDataClicked()
     {
-        clickCallback?.Invoke(boundDinosaur);
+        dataCallback?.Invoke(boundData);
+    }
+
+    private void OnDinosaurClicked()
+    {
+        dinosaurCallback?.Invoke(boundDinosaur);
     }
 }

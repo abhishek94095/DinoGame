@@ -1,30 +1,38 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
-public class BattleManager : MonoBehaviour
+public class BattleManager : Singleton<BattleManager>
 {
-    [SerializeField] private DinosaurDatabase dinosaurDatabase;
+    [Header("Prefabs")]
     [SerializeField] private Dinosaur dinosaurPrefab;
-    [SerializeField] private Transform playerSpawnRoot;
-    [SerializeField] private Transform enemySpawnRoot;
-    [SerializeField] private int teamSize = 2;
+
+    [Header("Spawn Points")]
+    [SerializeField] private Transform[] playerSpawnPoints;
+    [SerializeField] private Transform[] enemySpawnPoints;
+
+    [Header("Database")]
+    [SerializeField] private DinosaurDatabase dinosaurDatabase;
+
+    [Header("Settings")]
     [SerializeField] private float turnDelay = 1f;
 
     private Team playerTeam;
     private Team enemyTeam;
+
     private TurnManager turnManager;
     private AttackSystem attackSystem;
     private TargetSelector targetSelector;
 
-    private void Start()
-    {
-        playerTeam = new Team();
-        enemyTeam = new Team();
+    private Dinosaur selectedAttacker;
+    private bool waitingForTarget;
+    private bool isBattleActive;
 
-        turnManager = new TurnManager();
-        attackSystem = new AttackSystem();
-        targetSelector = new TargetSelector();
+    public void StartGame()
+    {
+        if (isBattleActive)
+            return;
 
         StartCoinFlip();
     }
@@ -32,107 +40,187 @@ public class BattleManager : MonoBehaviour
     private void StartCoinFlip()
     {
         CoinFlipPopup coinFlipPopup = UIManager.Instance.GetPopup<CoinFlipPopup>();
-        coinFlipPopup.Setup(OnCoinFlipResult);
-        coinFlipPopup.ShowWithAnimation();
+
+        if (coinFlipPopup != null)
+        {
+            coinFlipPopup.Setup(OnCoinFlipResult);
+            coinFlipPopup.ShowWithAnimation();
+        }
     }
 
     private void OnCoinFlipResult(bool playerWon)
     {
         ChooseDinosaurPopup popup = UIManager.Instance.GetPopup<ChooseDinosaurPopup>();
-        popup.Setup(dinosaurDatabase.dinosaurs, OnPlayerSelectionComplete);
-        popup.ShowWithAnimation();
-    }
 
-    private void OnPlayerSelectionComplete(List<DinosaurData> selectedDinosaurs)
-    {
-        CreatePlayerTeam(selectedDinosaurs);
-        CreateEnemyTeam();
-        StartBattle();
-    }
-
-    private void CreatePlayerTeam(List<DinosaurData> selectedDinosaurs)
-    {
-        playerTeam.Dinosaurs.Clear();
-
-        for (int index = 0; index < selectedDinosaurs.Count; index++)
+        if (popup != null)
         {
-            Dinosaur spawnedDinosaur = Instantiate(dinosaurPrefab, playerSpawnRoot);
-            spawnedDinosaur.Initialize(selectedDinosaurs[index], playerTeam);
-            playerTeam.Dinosaurs.Add(spawnedDinosaur);
+            popup.Setup(dinosaurDatabase.dinosaurs, OnPlayerSelectionComplete);
+            popup.ShowWithAnimation();
         }
     }
 
-    private void CreateEnemyTeam()
+    private void OnPlayerSelectionComplete(List<DinosaurData> playerSelection)
     {
-        enemyTeam.Dinosaurs.Clear();
-        List<DinosaurData> pool = new List<DinosaurData>(dinosaurDatabase.dinosaurs);
+        List<DinosaurData> enemySelection = dinosaurDatabase.dinosaurs
+            .OrderBy(x => Random.value)
+            .Take(playerSelection.Count)
+            .ToList();
 
-        for (int index = 0; index < teamSize; index++)
-        {
-            int randomIndex = Random.Range(0, pool.Count);
-            DinosaurData data = pool[randomIndex];
-            pool.RemoveAt(randomIndex);
-            Dinosaur spawnedDinosaur = Instantiate(dinosaurPrefab, enemySpawnRoot);
-
-            spawnedDinosaur.Initialize(data, enemyTeam);
-            enemyTeam.Dinosaurs.Add(spawnedDinosaur);
-        }
+        StartBattle(playerSelection, enemySelection);
     }
 
-    private void StartBattle()
+    public void StartBattle(List<DinosaurData> playerSelection, List<DinosaurData> enemySelection)
     {
+        if (isBattleActive)
+            return;
+
+        playerTeam = new Team();
+        enemyTeam = new Team();
+
+        attackSystem = new AttackSystem();
+        targetSelector = new TargetSelector();
+        turnManager = new TurnManager();
+
+        SpawnTeam(playerSelection, playerSpawnPoints, playerTeam);
+        SpawnTeam(enemySelection, enemySpawnPoints, enemyTeam);
+
         List<Dinosaur> allDinosaurs = new List<Dinosaur>();
-
         allDinosaurs.AddRange(playerTeam.Dinosaurs);
         allDinosaurs.AddRange(enemyTeam.Dinosaurs);
+
         turnManager.Initialize(allDinosaurs);
 
+        isBattleActive = true;
+
         StartCoroutine(BattleLoop());
+    }
+
+    private void SpawnTeam(List<DinosaurData> dataList, Transform[] spawnPoints, Team team)
+    {
+        for (int i = 0; i < dataList.Count; i++)
+        {
+            if (i >= spawnPoints.Length)
+                break;
+
+            Dinosaur dino = Instantiate(dinosaurPrefab);
+            dino.transform.SetParent(spawnPoints[i]);
+            dino.transform.localPosition = Vector3.zero;
+            dino.transform.localRotation = Quaternion.identity;
+            dino.transform.localScale = Vector3.one;
+
+            dino.Initialize(dataList[i], team);
+
+            team.Dinosaurs.Add(dino);
+        }
     }
 
     private IEnumerator BattleLoop()
     {
         while (!playerTeam.IsDefeated() && !enemyTeam.IsDefeated())
         {
-            Dinosaur attacker = turnManager.GetNextTurn();
-            BattleEvents.RaiseTurnStarted(attacker);
+            Dinosaur current = turnManager.GetNextTurn();
 
-            if (attacker.OwnerTeam == playerTeam)
+            if (current == null)
+                yield break;
+
+            Debug.Log($"Turn Started: {current.Name}");
+
+            if (current.OwnerTeam == playerTeam)
             {
-                yield return StartCoroutine(PlayerTurn(attacker));
+                yield return PlayerTurn(current);
             }
             else
             {
-                yield return StartCoroutine(EnemyTurn(attacker));
+                yield return EnemyTurn(current);
             }
+
+            yield return new WaitForSeconds(turnDelay);
         }
 
-        string winner = playerTeam.IsDefeated() ? "Enemy" : "Player";
-        GameEndPopup popup = UIManager.Instance.GetPopup<GameEndPopup>();
-        popup.ShowResult(winner);
-        popup.ShowWithAnimation();
+        EndBattle();
     }
 
     private IEnumerator PlayerTurn(Dinosaur attacker)
     {
-        Dinosaur selectedTarget = null;
-        TargetSelectionPopup popup = UIManager.Instance.GetPopup<TargetSelectionPopup>();
-        popup.Setup(enemyTeam.GetAlive(), (target) => selectedTarget = target);
-        popup.ShowWithAnimation();
+        selectedAttacker = attacker;
+        waitingForTarget = true;
 
-        while (selectedTarget == null)
+        attacker.SetSelected(true);
+
+        foreach (var enemy in enemyTeam.GetAlive())
+        {
+            enemy.SetClickable(OnPlayerTargetSelected);
+        }
+
+        Debug.Log($"Player Turn: {attacker.Name}");
+
+        while (waitingForTarget)
         {
             yield return null;
         }
 
-        attackSystem.Attack(attacker, selectedTarget);
-        yield return new WaitForSeconds(turnDelay);
+        DisableEnemySelection();
+
+        attacker.SetSelected(false);
+    }
+
+    private void OnPlayerTargetSelected(Dinosaur target)
+    {
+        if (!waitingForTarget)
+            return;
+
+        attackSystem.Attack(selectedAttacker, target);
+
+        waitingForTarget = false;
     }
 
     private IEnumerator EnemyTurn(Dinosaur attacker)
     {
-        Dinosaur target = targetSelector.SelectTarget(attacker, playerTeam);
-        attackSystem.Attack(attacker, target);
-        yield return new WaitForSeconds(turnDelay);
+        Debug.Log($"Enemy Turn: {attacker.Name}");
+
+        yield return new WaitForSeconds(0.5f);
+
+        Dinosaur target = targetSelector.SelectRandomTarget(playerTeam);
+
+        if (target != null)
+        {
+            attackSystem.Attack(attacker, target);
+        }
+    }
+
+    private void DisableEnemySelection()
+    {
+        foreach (var enemy in enemyTeam.Dinosaurs)
+        {
+            enemy.SetClickable(null);
+        }
+    }
+
+    private void EndBattle()
+    {
+        isBattleActive = false;
+        bool playerLost = playerTeam.IsDefeated();
+
+        if (playerLost)
+            Debug.Log("GAME OVER - Player Lost");
+        else
+            Debug.Log("VICTORY - Player Won");
+
+        MainMenuPopup menu = UIManager.Instance.GetMainMenu();
+
+        if (menu != null)
+        {
+            menu.gameObject.SetActive(true);
+        }
+
+        foreach (Dinosaur dino in playerTeam.Dinosaurs)
+        {
+            Destroy(dino.gameObject);
+        }
+        foreach (Dinosaur dino in enemyTeam.Dinosaurs)
+        {
+            Destroy(dino.gameObject);
+        }
+
     }
 }

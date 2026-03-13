@@ -1,25 +1,17 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 public class TargetSelector
 {
-    public Dinosaur SelectTarget(Dinosaur attacker, Team enemyTeam)
+    public Dinosaur SelectRandomTarget(Team enemyTeam)
     {
         List<Dinosaur> aliveEnemies = enemyTeam.GetAlive();
 
-        Dinosaur best = null;
-        float bestScore = float.MaxValue;
+        if (aliveEnemies.Count == 0)
+            return null;
 
-        foreach (Dinosaur enemy in aliveEnemies)
-        {
-            float score = (float)enemy.GetHealth() / attacker.AttackPower;
+        int index = Random.Range(0, aliveEnemies.Count);
 
-            if (best == null || score < bestScore)
-            {
-                best = enemy;
-                bestScore = score;
-            }
-        }
-
-        return best;
+        return aliveEnemies[index];
     }
 }
